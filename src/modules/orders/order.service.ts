@@ -1,6 +1,6 @@
 import { createOrderSchema } from "./order.schema";
 import * as orderRepo from "./order.repo";
-import { buildUpiLink, buildUpiQrDataUrl } from "@/src/shared/upi";
+import { buildUpiLink } from "@/src/shared/upi";
 import { OrderStatus } from "@/src/app/generated/prisma/enums";
 import { orderTotalPaise } from "./order.total";
 
@@ -38,7 +38,7 @@ export async function createOrder(input: typeof createOrderSchema._output) {
         orderId: inserted.order.id,
         amountPaise,
         upiLink,
-        qr: await buildUpiQrDataUrl(upiLink),
+        qr: "",
         expiresAt: inserted.order.expiresAt,
       },
       status: 201 as const,
@@ -65,10 +65,12 @@ export async function getCheckout(orderId: string) {
     snapshot: {
       orderId,
       status: getOrderStatus(order.status, order.expiresAt),
+      paymentStatus: order.payment?.status ?? null,
+      paymentReason: order.payment?.reason ?? null,
       amountPaise: order.amountPaise,
       expiresAt: order.expiresAt,
       upiLink,
-      qr: await buildUpiQrDataUrl(upiLink),
+      qr: "",
     },
   };
 }

@@ -65,3 +65,22 @@ test("stops polling when the order expires", async () => {
   assert.equal(observed?.status, "EXPIRED");
   assert.equal(scheduled.length, 0);
 });
+
+test("publishes a rejected payment outcome while the order remains pending", async () => {
+  const rejected = { ...pending, paymentStatus: "REJECTED" as const, paymentReason: "Sender domain is not allowlisted" };
+  const { dependencies } = controlledDependencies(async () => rejected);
+  let observed: OrderSnapshot | undefined;
+  startPaymentPolling("order-1", (order) => { observed = order; }, () => undefined, () => undefined, dependencies);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(observed?.status, "PENDING");
+  assert.equal(observed?.paymentStatus, "REJECTED");
+  assert.equal(observed?.paymentReason, "Sender domain is not allowlisted");
+});
+
+test("stops scheduling polls once a payment outcome is known", async () => {
+  const rejected = { ...pending, paymentStatus: "REJECTED" as const, paymentReason: "Sender domain is not allowlisted" };
+  const { dependencies, scheduled } = controlledDependencies(async () => rejected);
+  startPaymentPolling("order-1", () => undefined, () => undefined, () => undefined, dependencies);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(scheduled.length, 0);
+});

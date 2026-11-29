@@ -3,6 +3,7 @@ import { PaymentDialog } from "@/src/components/features/PaymentDialog";
 import { getCheckout } from "@/src/modules/orders/order.service";
 import Link from "next/link";
 import { SiteHeader } from "@/src/components/features/site-header";
+import { connection } from "next/server";
 
 export const instant = false;
 
@@ -12,6 +13,7 @@ export default async function PayPage({
 }: {
   params: Promise<{ orderId: string }>;
 }) {
+  await connection();
   const { orderId } = await params;
   const checkout = await getCheckout(orderId);
   if (!checkout) notFound();

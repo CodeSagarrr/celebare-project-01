@@ -1,10 +1,12 @@
 export type OrderSnapshot = {
   orderId: string;
   status: "PENDING" | "PAID" | "EXPIRED";
+  paymentStatus?: "MATCHED" | "REJECTED" | "DUPLICATE" | "LATE" | "UNMATCHED" | null;
+  paymentReason?: string | null;
   amountPaise: number;
   expiresAt: string;
   upiLink: string;
-  qr: string;
+  qr?: string;
 };
 
 export type PaidPhotoLink = { photoId: string; viewUrl: string; downloadUrl: string };

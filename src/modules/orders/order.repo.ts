@@ -63,7 +63,10 @@ export async function insertOrder(input: {
 export function getOrder(orderId: string) {
   return db.order.findUnique({
     where: { id: orderId },
-    include: { photographer: { select: { name: true, upiId: true } } },
+    include: {
+      photographer: { select: { name: true, upiId: true } },
+      payment: { select: { id: true, status: true, reason: true } },
+    },
   });
 }
 

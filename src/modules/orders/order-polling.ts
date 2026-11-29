@@ -34,7 +34,7 @@ export function startPaymentPolling(
         onPhotos(await dependencies.readPhotos(orderId));
         return;
       }
-      if (order.status === "EXPIRED") return;
+      if (order.status === "EXPIRED" || order.paymentStatus) return;
     } catch (error) {
       if (active) onError(error);
     }

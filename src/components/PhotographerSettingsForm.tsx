@@ -18,36 +18,18 @@ export function PhotographerSettingsForm({
   banks: Bank[];
 }) {
   const [settings, setSettings] = useState(initial);
-  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setMessage("");
     const response = await fetch("/api/photographer/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(settings),
     });
-    setMessage(
-      response.ok
-        ? "Settings saved."
-        : ((await response.json()).error ?? "Could not save settings."),
-    );
-    setBusy(false);
-  }
-  async function testEmail() {
-    setBusy(true);
-    setMessage("");
-    const response = await fetch("/api/photographer/settings/test-email", {
-      method: "POST",
-    });
-    const result = await response.json();
-    setMessage(
-      response.ok
-        ? `Test message accepted for ${result.sentTo}.`
-        : (result.error ?? "Test failed."),
-    );
+    if (!response.ok)
+      window.alert((await response.json()).error ?? "Could not save settings.");
+    else window.alert("Settings saved.");
     setBusy(false);
   }
   return (
@@ -98,16 +80,7 @@ export function PhotographerSettingsForm({
         <button className="button" disabled={busy}>
           Save settings
         </button>
-        <button
-          className="button secondary"
-          type="button"
-          disabled={busy}
-          onClick={testEmail}
-        >
-          Send test email
-        </button>
       </div>
-      {message && <p role="status">{message}</p>}
     </form>
   );
 }

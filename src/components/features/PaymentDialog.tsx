@@ -11,16 +11,22 @@ export function PaymentDialog({
   startAgainHref = "/",
   onClose,
   onPaidPhotos,
+  onPaymentResult,
 }: {
   order: OrderSnapshot;
   startAgainHref?: string;
   onClose?: () => void;
   onPaidPhotos?: (orderId: string, photos: PaidPhotoLink[]) => void;
+  onPaymentResult?: (order: OrderSnapshot) => void;
 }) {
   const router = useRouter();
   const notifyPaidPhotos = useCallback(
     (photos: PaidPhotoLink[]) => onPaidPhotos?.(order.orderId, photos),
     [onPaidPhotos, order.orderId],
+  );
+  const notifyPaymentResult = useCallback(
+    (result: OrderSnapshot) => onPaymentResult?.(result),
+    [onPaymentResult],
   );
   function changeOpen(open: boolean) {
     if (open) return;
@@ -34,7 +40,7 @@ export function PaymentDialog({
         <DialogTitle>Order checkout</DialogTitle>
         <DialogDescription>Payment status updates automatically.</DialogDescription>
       </DialogHeader>
-      <PaymentStatus initialOrder={order} startAgainHref={startAgainHref} onPaidPhotos={notifyPaidPhotos} />
+      <PaymentStatus initialOrder={order} startAgainHref={startAgainHref} onPaidPhotos={notifyPaidPhotos} onPaymentResult={notifyPaymentResult} />
     </DialogContent>
   </Dialog>;
 }

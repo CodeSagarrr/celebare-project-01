@@ -10,7 +10,6 @@ type EmailMessage = {
   raw: ReadableStream<Uint8Array>;
 };
 
-// Parses for the recipient and forwards the original bank message for verification.
 async function handleEmail(message: EmailMessage, env: Env): Promise<void> {
   const rawEmail = await new Response(message.raw).text();
   const parsedEmail = await PostalMime.parse(rawEmail);

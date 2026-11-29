@@ -15,7 +15,7 @@ type LockedOrder = { id: string; expiresAt: Date };
 
 export async function matchPayment(input: MatchPaymentInput): Promise<PaymentStatus> {
   if (await db.payment.findUnique({ where: { utr: input.utr }, select: { id: true } })) {
-    return updateDuplicate(input.paymentId);
+    return updateDuplicate(input.paymentId, input);
   }
   try {
     return await db.$transaction(async (tx) => {
@@ -30,10 +30,15 @@ export async function matchPayment(input: MatchPaymentInput): Promise<PaymentSta
       `);
       const decision = decidePaymentMatch({ duplicateUtr: false, order, txnTime: input.txnTime });
       if (decision === "UNMATCHED") {
-        await tx.payment.update({ where: { id: input.paymentId }, data: paymentFields(input, {
+        const incoming = await tx.payment.findUnique({
+          where: { id: input.paymentId },
+          select: { orderId: true },
+        });
+        const orderId = incoming?.orderId ?? await findUnmatchedOrder(input);
+        await tx.payment.update({ where: { id: input.paymentId }, data: { ...paymentFields(input, {
           status: PaymentStatus.UNMATCHED,
           reason: "No matching pending order; refund may be needed",
-        }) });
+        }), orderId } });
         return PaymentStatus.UNMATCHED;
       }
       if (!order) throw new Error("Locked order missing");
@@ -55,7 +60,7 @@ export async function matchPayment(input: MatchPaymentInput): Promise<PaymentSta
     });
   } catch (error) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
-    return updateDuplicate(input.paymentId);
+    return updateDuplicate(input.paymentId, input);
   }
 }
 
@@ -74,10 +79,48 @@ function paymentFields(
   };
 }
 
-async function updateDuplicate(paymentId: string) {
+async function updateDuplicate(paymentId: string, input: MatchPaymentInput) {
+  const incoming = await db.payment.findUnique({
+    where: { id: paymentId },
+    select: { orderId: true },
+  });
   await db.payment.update({
     where: { id: paymentId },
-    data: { utr: null, status: PaymentStatus.DUPLICATE, reason: "UTR was already used" },
+    data: {
+      utr: null,
+      photographerId: input.photographerId,
+      amountPaise: input.amountPaise,
+      txnTime: input.txnTime,
+      status: PaymentStatus.DUPLICATE,
+      reason: "UTR was already used",
+      orderId: incoming?.orderId ?? await findAvailableDuplicateOrder(input),
+    },
   });
   return PaymentStatus.DUPLICATE;
 }
+
+async function findAvailableDuplicateOrder(input: MatchPaymentInput) {
+  const [sameAmount, anyOrder] = await Promise.all([
+    db.order.findFirst({
+      where: { photographerId: input.photographerId, amountPaise: input.amountPaise, payment: null },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    }),
+    db.order.findFirst({
+      where: { photographerId: input.photographerId, payment: null },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    }),
+  ]);
+  return sameAmount?.id ?? anyOrder?.id ?? null;
+}
+
+async function findUnmatchedOrder(input: MatchPaymentInput) {
+  const latest = await db.order.findFirst({
+    where: { photographerId: input.photographerId, payment: null },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  return latest?.id ?? null;
+}
+

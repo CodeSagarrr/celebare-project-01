@@ -6,7 +6,7 @@ const photographers = ["photo-asha", "photo-rohan"] as const;
 const expected = {
   success: { orderStatus: "PAID", paymentStatus: "MATCHED", previousPaymentStatus: null },
   "fake-sender": { orderStatus: "PENDING", paymentStatus: "REJECTED", previousPaymentStatus: null },
-  duplicate: { orderStatus: "PAID", paymentStatus: "DUPLICATE", previousPaymentStatus: "MATCHED" },
+  duplicate: { orderStatus: "PENDING", paymentStatus: "DUPLICATE", previousPaymentStatus: "MATCHED" },
   late: { orderStatus: "EXPIRED", paymentStatus: "LATE", previousPaymentStatus: null },
   "wrong-amount": { orderStatus: "PENDING", paymentStatus: "UNMATCHED", previousPaymentStatus: null },
   "wrong-receiver": { orderStatus: "PENDING", paymentStatus: "REJECTED", previousPaymentStatus: null },

@@ -9,6 +9,8 @@ export const demoCaseSchema = z.enum([
   "wrong-receiver",
 ]);
 
+export const DEMO_PHOTOGRAPHER_IDS = ["photo-asha", "photo-rohan"] as const;
+
 export const simulatePaymentSchema = z.object({
   photographerId: z.enum(["photo-asha", "photo-rohan"]),
   case: demoCaseSchema,

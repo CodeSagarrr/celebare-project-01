@@ -17,6 +17,7 @@ type GalleryEvent = Omit<PublicEvent, "photos"> & { photographer: { name: string
 export function EventGallery({ event }: { event: GalleryEvent }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [checkout, setCheckout] = useState<OrderSnapshot | null>(null);
+  const [paymentResult, setPaymentResult] = useState<OrderSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [paidPhotos, setPaidPhotos] = useState<PaidPhotoLink[]>([]);
@@ -109,7 +110,17 @@ export function EventGallery({ event }: { event: GalleryEvent }) {
       })}</div>}
     {selected.length > 0 && <div className="checkout-bar"><div><span>{selected.length} selected · </span><strong><AnimatedTotal amountPaise={totalPaise} /></strong></div><Button disabled={busy} onClick={beginCheckout}>{busy ? "Preparing…" : "Pay securely"}</Button></div>}
     {error && <p role="alert" className="gallery-error">{error}</p>}
-    {checkout && <PaymentDialog order={checkout} startAgainHref={`/e/${event.slug}`} onClose={() => closeCheckout(false)} onPaidPhotos={rememberPaidPhotos} />}
+    {checkout && <PaymentDialog order={checkout} startAgainHref={`/e/${event.slug}`} onClose={() => closeCheckout(false)} onPaidPhotos={rememberPaidPhotos} onPaymentResult={(outcome) => { setCheckout(null); setPaymentResult(outcome); }} />}
+    <Dialog open={Boolean(paymentResult)} onOpenChange={(open) => { if (!open) setPaymentResult(null); }}>
+      {paymentResult && <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Payment {paymentResult.paymentStatus?.toLowerCase().replaceAll("_", " ") ?? paymentResult.status.toLowerCase()}</DialogTitle>
+          <DialogDescription>Order {paymentResult.orderId}</DialogDescription>
+        </DialogHeader>
+        <p role="status">{paymentResult.paymentReason ?? (paymentResult.status === "EXPIRED" ? "This order expired before payment was confirmed." : "The payment could not be matched to this order.")}</p>
+        <Button onClick={() => setPaymentResult(null)}>Close</Button>
+      </DialogContent>}
+    </Dialog>
     <Dialog open={Boolean(photoToReview)} onOpenChange={(open) => { if (!open) setReviewPhotoId(null); }}>
       {photoToReview && <DialogContent className="gallery-review-dialog">
         <DialogHeader>
