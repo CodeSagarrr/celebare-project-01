@@ -17,7 +17,6 @@ async function main() {
     "duplicate",
     "late",
     "wrong-amount",
-    "wrong-receiver",
   ];
   if (!demoCase || !supported.includes(demoCase) || (photographerId && !DEMO_PHOTOGRAPHER_IDS.includes(photographerId)))
     throw new Error("Usage: npm run demo -- " + supported.join("|") + " [" + DEMO_PHOTOGRAPHER_IDS.join("|") + "]");
